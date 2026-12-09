@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import ProfileMenu from "@/components/chat/ProfileMenu";
@@ -84,7 +83,6 @@ type AppProfileMenuProps = {
 };
 
 export default function AppProfileMenu({ user, isDark, taxYear }: AppProfileMenuProps) {
-  const router = useRouter();
   const fallbackYear = String(taxYear || new Date().getFullYear());
   const [profileDetails, setProfileDetails] = useState<ProfileDetails>(() => detailsFromUser(user));
   const [preferences, setPreferences] = useState<ProfilePreferences>(DEFAULT_PREFERENCES);
@@ -180,8 +178,7 @@ export default function AppProfileMenu({ user, isDark, taxYear }: AppProfileMenu
   async function handleLogout() {
     try {
       await logout();
-      router.replace("/");
-      router.refresh();
+      window.location.replace("/");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível encerrar a sessão.");
     }

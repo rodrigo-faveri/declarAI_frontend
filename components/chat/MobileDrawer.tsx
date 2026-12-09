@@ -229,8 +229,10 @@ export default function MobileDrawer({
 
   return (
     <div
-      className={`fixed inset-0 z-40 lg:hidden ${open ? "pointer-events-auto" : "pointer-events-none"
+      className={`fixed inset-0 z-50 ${open ? "pointer-events-auto" : "pointer-events-none"
         }`}
+      aria-hidden={!open}
+      inert={!open ? true : undefined}
     >
       <div
         className={`absolute inset-0 transition-opacity ${open ? "opacity-100" : "opacity-0"
@@ -239,17 +241,20 @@ export default function MobileDrawer({
       />
 
       <aside
-        className={`absolute inset-y-0 left-0 flex w-[88vw] max-w-sm flex-col border-r backdrop-blur-xl transition-transform ${isDark
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="conversation-history-title"
+        className={`absolute inset-y-0 right-0 flex w-[92vw] max-w-md flex-col border-l backdrop-blur-xl transition-transform ${isDark
             ? "border-white/10 bg-slate-950/96 shadow-[0_20px_56px_rgba(2,6,23,0.42)]"
             : "border-slate-200 bg-white/97 shadow-[0_18px_48px_rgba(148,163,184,0.22)]"
-          } ${open ? "translate-x-0" : "-translate-x-full"}`}
+          } ${open ? "translate-x-0" : "translate-x-full"}`}
       >
         <div className={`flex items-center justify-between border-b px-4 py-4 ${isDark ? "border-white/10" : "border-slate-200"}`}>
           <div>
             <div className={`text-[11px] uppercase tracking-[0.22em] ${isDark ? "text-slate-500" : "text-slate-400"}`}>
               Navegacao
             </div>
-            <div className={`mt-1 text-lg font-semibold ${isDark ? "text-white" : "text-slate-900"}`}>Conversas</div>
+            <div id="conversation-history-title" className={`mt-1 text-lg font-semibold ${isDark ? "text-white" : "text-slate-900"}`}>Conversas</div>
           </div>
           <button
             type="button"

@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
-import { Menu, PanelLeftOpen, X } from "lucide-react";
+import { History, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import ChatComposer from "@/components/chat/ChatComposer";
 import { LoadingMessage, MessageBubble } from "@/components/chat/MessageBubble";
 import MobileDrawer from "@/components/chat/MobileDrawer";
 import ProfileMenu from "@/components/chat/ProfileMenu";
-import SidebarPanels from "@/components/chat/SidebarPanels";
-import { FocusModeNavigation } from "@/components/layout/AppShell";
+import { AppShell } from "@/components/layout/AppShell";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import {
   canAccessTechnicalUploads,
@@ -1029,7 +1028,6 @@ export default function HomePage() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [highlightedHistoryId, setHighlightedHistoryId] = useState<string | null>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [profilePreferences, setProfilePreferences] = useState<ProfilePreferences>(
     DEFAULT_PROFILE_PREFERENCES
   );
@@ -1233,10 +1231,16 @@ export default function HomePage() {
     if (!mobileDrawerOpen) return;
 
     const previousOverflow = document.body.style.overflow;
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") setMobileDrawerOpen(false);
+    }
+
     document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [mobileDrawerOpen]);
 
@@ -1798,6 +1802,7 @@ export default function HomePage() {
       setMessage("");
       setHistoryItems([]);
       toast.success("Sessao encerrada.");
+      window.location.replace("/");
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Nao foi possivel sair.";
@@ -2206,9 +2211,6 @@ export default function HomePage() {
     rateLimitRemainingSeconds > 0
       ? `${error || "O envio foi pausado temporariamente."} Tente novamente em ${formatRetryAfterLabel(rateLimitRemainingSeconds)}.`
       : "";
-  const pageClassName = isDark
-    ? "min-h-screen overflow-y-auto bg-[#111827] text-slate-100"
-    : "min-h-screen overflow-y-auto bg-[#f5f5f7] text-slate-900";
   const loadingPageClassName =
     "flex min-h-screen items-center justify-center px-6 bg-[#111827] text-slate-100";
   const loadingCardClassName =
@@ -2346,43 +2348,56 @@ export default function HomePage() {
   }
 
   return (
-    <main className={pageClassName}>
-      <div className="fixed bottom-24 right-4 z-30 lg:hidden">
-        <ProfileMenu
-          email={authUser?.email ?? null}
-          name={authUser?.name ?? null}
-          provider={authUser?.provider ?? null}
-          role={authUser?.role ?? "user"}
-          plan={authUser?.plan ?? "free"}
-          usage={authUser?.usage ?? null}
-          isDark={isDark}
-          menuPlacement="up"
-          profileDetails={profileDetails}
-          preferences={profilePreferences}
-          activeTaxYear={activeTaxYear}
-          availableTaxYears={availableTaxYears}
-          canManageKnowledgeBase={canChangeKnowledgeBase}
-          knowledgeBaseSettingsLoading={knowledgeBaseSettingsLoading}
-          devSwitchProfiles={devSwitchProfiles}
-          switchingDevProfileEmail={switchingDevProfileEmail}
-          onSwitchDevProfile={handleSwitchDevProfile}
-          onChangeActiveTaxYear={handleChangeActiveTaxYear}
-          onUpdateProfileDetails={(updates) =>
-            setProfileDetails((current) => ({
-              ...current,
-              ...updates,
-            }))
-          }
-          onUpdatePreferences={(updates) =>
-            setProfilePreferences((current) => ({
-              ...current,
-              ...updates,
-            }))
-          }
-          onLogout={handleLogout}
-        />
-      </div>
-
+    <AppShell
+      activeSection="chat"
+      user={authUser}
+      taxYear={activeTaxYear}
+      maxWidth="max-w-[1500px]"
+      accountSlot={
+        <div className="flex min-w-0 items-center gap-3">
+          <ProfileMenu
+            email={authUser.email}
+            name={
+              `${profileDetails.firstName} ${profileDetails.lastName}`.trim() ||
+              authUser.name
+            }
+            provider={authUser.provider}
+            role={authUser.role}
+            plan={authUser.plan}
+            usage={authUser.usage ?? null}
+            isDark={isDark}
+            menuPlacement="down"
+            profileDetails={profileDetails}
+            preferences={profilePreferences}
+            activeTaxYear={activeTaxYear}
+            availableTaxYears={availableTaxYears}
+            canManageKnowledgeBase={canChangeKnowledgeBase}
+            knowledgeBaseSettingsLoading={knowledgeBaseSettingsLoading}
+            devSwitchProfiles={devSwitchProfiles}
+            switchingDevProfileEmail={switchingDevProfileEmail}
+            onSwitchDevProfile={handleSwitchDevProfile}
+            onChangeActiveTaxYear={handleChangeActiveTaxYear}
+            onUpdateProfileDetails={(updates) =>
+              setProfileDetails((current) => ({ ...current, ...updates }))
+            }
+            onUpdatePreferences={(updates) =>
+              setProfilePreferences((current) => ({ ...current, ...updates }))
+            }
+            onLogout={handleLogout}
+          />
+          <div className="hidden min-w-0 sm:block">
+            <div className={`max-w-48 truncate text-sm font-medium ${isDark ? "text-white" : "text-slate-900"}`}>
+              {`${profileDetails.firstName} ${profileDetails.lastName}`.trim() ||
+                authUser.name ||
+                authUser.email}
+            </div>
+            <div className="text-[11px] text-emerald-500">
+              Plano {isFreePlan ? "Free" : "Premium"}
+            </div>
+          </div>
+        </div>
+      }
+    >
       <MobileDrawer
         historyItems={historyItems}
         activeHistoryId={conversationId}
@@ -2404,33 +2419,10 @@ export default function HomePage() {
         onClose={() => setMobileDrawerOpen(false)}
       />
 
-      <section className="mx-auto flex min-h-[calc(100vh-1.5rem)] w-full max-w-[1600px] flex-col gap-3 px-3 py-3 sm:min-h-[calc(100vh-2rem)] sm:px-4 sm:py-4 lg:px-5 lg:py-4 xl:px-6">
-        <FocusModeNavigation />
-        <div className={`grid min-h-0 flex-1 gap-3 xl:items-start ${desktopSidebarOpen ? "xl:grid-cols-[285px_minmax(0,1fr)]" : "xl:grid-cols-1"}`}>
-          {desktopSidebarOpen ? <SidebarPanels
-            historyItems={historyItems}
-            activeHistoryId={conversationId}
-            highlightedHistoryId={highlightedHistoryId}
-            onNewConversation={handleStartNewConversation}
-            onSelectHistory={handleSelectHistory}
-            onRenameHistory={handleRenameHistory}
-            onDeleteHistory={handleDeleteHistory}
-            showHistoryBadges={profilePreferences.showHistoryBadges}
-            historyCardDensity={profilePreferences.historyCardDensity}
-            onChangeHistoryCardDensity={(density: HistoryCardDensity) =>
-              setProfilePreferences((current) => ({
-                ...current,
-                historyCardDensity: density,
-              }))
-            }
-            isDark={isDark}
-            triageProfile={response?.triage_profile}
-            activeTaxYear={activeTaxYear}
-            onCollapse={() => setDesktopSidebarOpen(false)}
-          /> : null}
-
+      <section className="flex min-h-[calc(100vh-8rem)] w-full flex-col">
+        <div className="min-h-0 flex-1">
           <div
-            className={`flex min-h-0 flex-col overflow-hidden rounded-[1.6rem] border shadow-[0_18px_46px_rgba(15,23,42,0.10)] ${isDark ? "border-white/10 bg-[#111827]" : "border-slate-200 bg-white"
+            className={`flex h-full min-h-0 flex-col overflow-hidden rounded-[1.6rem] border shadow-[0_18px_46px_rgba(15,23,42,0.10)] ${isDark ? "border-white/10 bg-[#111827]" : "border-slate-200 bg-white"
               }`}
           >
             <div
@@ -2439,16 +2431,6 @@ export default function HomePage() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  {!desktopSidebarOpen ? (
-                    <button
-                      type="button"
-                      onClick={() => setDesktopSidebarOpen(true)}
-                      className={`mb-2 hidden items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium xl:inline-flex ${isDark ? "border-white/10 text-slate-300 hover:bg-white/10" : "border-slate-200 text-slate-600 hover:bg-slate-100"}`}
-                      aria-label="Abrir histórico de conversas"
-                    >
-                      <PanelLeftOpen size={15} /> Histórico
-                    </button>
-                  ) : null}
                   <h1
                     className={`text-[1.7rem] font-semibold tracking-tight lg:text-[2rem] ${isDark ? "text-white" : "text-slate-900"
                       }`}
@@ -2510,40 +2492,34 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="hidden lg:block">
-                  <ProfileMenu
-                    email={authUser?.email ?? null}
-                    name={authUser?.name ?? null}
-                    provider={authUser?.provider ?? null}
-                    role={authUser?.role ?? "user"}
-                    plan={authUser?.plan ?? "free"}
-                    usage={authUser?.usage ?? null}
-                    isDark={isDark}
-                    menuPlacement="down"
-                    profileDetails={profileDetails}
-                    preferences={profilePreferences}
-                    activeTaxYear={activeTaxYear}
-                    availableTaxYears={availableTaxYears}
-                    canManageKnowledgeBase={canChangeKnowledgeBase}
-                    knowledgeBaseSettingsLoading={knowledgeBaseSettingsLoading}
-                    devSwitchProfiles={devSwitchProfiles}
-                    switchingDevProfileEmail={switchingDevProfileEmail}
-                    onSwitchDevProfile={handleSwitchDevProfile}
-                    onChangeActiveTaxYear={handleChangeActiveTaxYear}
-                    onUpdateProfileDetails={(updates) =>
-                      setProfileDetails((current) => ({
-                        ...current,
-                        ...updates,
-                      }))
-                    }
-                    onUpdatePreferences={(updates) =>
-                      setProfilePreferences((current) => ({
-                        ...current,
-                        ...updates,
-                      }))
-                    }
-                    onLogout={handleLogout}
-                  />
+                <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handleStartNewConversation}
+                    className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition hover:-translate-y-0.5 ${
+                      isDark
+                        ? "border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/[0.08]"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <RotateCcw size={15} />
+                    <span className="hidden sm:inline">Nova conversa</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(true)}
+                    className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition hover:-translate-y-0.5 ${
+                      isDark
+                        ? "border-emerald-300/20 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/15"
+                        : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-white"
+                    }`}
+                    aria-label={`Abrir histórico de conversas (${historyItems.length})`}
+                  >
+                    <History size={15} /> Histórico
+                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${isDark ? "bg-black/20" : "bg-white"}`}>
+                      {historyItems.length}
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2554,27 +2530,6 @@ export default function HomePage() {
                   : "bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.96))]"
                 }`}
             >
-              <div
-                className={`flex items-center justify-between gap-3 border-b px-5 py-3 lg:px-6 xl:px-8 ${isDark ? "border-white/10" : "border-slate-200"
-                  }`}
-              >
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMobileDrawerOpen(true)}
-                    className={`inline-flex rounded-2xl border p-2 transition xl:hidden ${isDark
-                        ? "border-white/10 bg-white/[0.04] text-slate-200 hover:bg-white/[0.08]"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                      }`}
-                    aria-label="Abrir Histórico"
-                  >
-                    <Menu size={18} />
-                  </button>
-
-                </div>
-
-              </div>
-
               {sessionExpired && (
                 <div
                   className={`border-b px-5 py-4 text-sm ${isDark
@@ -3266,6 +3221,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-    </main>
+    </AppShell>
   );
 }
