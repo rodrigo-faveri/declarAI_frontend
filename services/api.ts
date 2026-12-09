@@ -175,6 +175,10 @@ export async function listMyUploads(limit = 20): Promise<UploadRecordListRespons
   return res.json();
 }
 
+export async function deleteMyUpload(uploadId: string): Promise<void> {
+  await apiFetch(`/uploads/mine/${encodeURIComponent(uploadId)}`, { method: "DELETE" });
+}
+
 export async function getMyUploadDetail(uploadId: string): Promise<UploadRecordDetail> {
   const res = await apiFetch(`/uploads/mine/${uploadId}`, {
     method: "GET",

@@ -1,13 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import PublicLanding from "./PublicLanding";
 
 describe("landing pública", () => {
-  beforeEach(() => {
-    Element.prototype.scrollIntoView = vi.fn();
-  });
-
   afterEach(() => {
     cleanup();
   });
@@ -40,8 +36,9 @@ describe("landing pública", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /veja como funciona/i }));
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+    expect(screen.getByRole("link", { name: /veja como funciona/i }).getAttribute("href")).toBe("/demonstracao");
+    fireEvent.click(screen.getByRole("button", { name: /simular envio do informe/i }));
+    expect(screen.getByRole("status").textContent).toContain("Informe fictício recebido");
 
     fireEvent.click(screen.getByRole("button", { name: /tirar dúvidas/i }));
     expect(
