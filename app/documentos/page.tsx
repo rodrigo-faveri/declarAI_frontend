@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -7,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { isPremiumPlan as checkPremiumPlan } from "@/lib/access-control";
-import { ApiError, getAuthStatus, getMyUploadDetail, listMyUploads } from "@/services/api";
+import { ApiError, deleteMyUpload, getAuthStatus, getMyUploadDetail, listMyUploads } from "@/services/api";
 import { AuthUser, UploadRecordDetail, UploadRecordSummary } from "@/types/chat";
 
 function SectionCard({
@@ -180,7 +181,24 @@ export default function MyDocumentsPage() {
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
   const preferredUploadId = searchParams.get("uploadId");
+
+  async function removeDocument(item: UploadRecordSummary) {
+    if (!window.confirm(`Remover "${item.filename}"? O arquivo e a análise serão excluídos de Meus documentos. Dados já copiados para o rascunho ou histórico serão mantidos.`)) return;
+    setRemoving(true);
+    setError(null);
+    try {
+      await deleteMyUpload(item.id);
+      const remaining = items.filter((entry) => entry.id !== item.id);
+      setItems(remaining);
+      setSelectedId((current) => current === item.id ? remaining[0]?.id ?? null : current);
+    } catch (removeError) {
+      setError(getFriendlyErrorMessage(removeError));
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -482,11 +500,11 @@ export default function MyDocumentsPage() {
                 </p>
               ) : items.length ? (
                 items.map((item) => (
+                  <div key={item.id} className="relative">
                   <button
-                    key={item.id}
                     type="button"
                     onClick={() => setSelectedId(item.id)}
-                    className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
+                    className={`w-full rounded-2xl border py-3 pl-4 pr-14 text-left transition ${
                       selectedId === item.id
                         ? isDark
                           ? "border-emerald-400/30 bg-emerald-500/10"
@@ -508,6 +526,21 @@ export default function MyDocumentsPage() {
                       </div>
                     ) : null}
                   </button>
+                  <button
+                    type="button"
+                    disabled={removing}
+                    aria-label={`Remover ${item.filename}`}
+                    title="Remover documento"
+                    onClick={() => void removeDocument(item)}
+                    className={`absolute right-2 top-2 rounded-xl border p-2 transition disabled:opacity-50 ${
+                      isDark
+                        ? "border-white/10 bg-black/20 text-slate-400 hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-200"
+                        : "border-slate-200 bg-slate-50 text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                    }`}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
+                  </div>
                 ))
               ) : (
                 <p className={isDark ? "text-sm text-slate-400" : "text-sm text-slate-500"}>

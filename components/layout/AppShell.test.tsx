@@ -88,6 +88,22 @@ describe("AppShell", () => {
     expect(screen.getByRole("link", { name: "Chat" }).getAttribute("aria-current")).toBe("page");
   });
 
+  it("permite que o chat preserve seus controles de perfil no cabeçalho comum", () => {
+    renderWithTheme(
+      <AppShell
+        activeSection="chat"
+        user={user}
+        accountSlot={<button type="button">Perfil do chat</button>}
+      >
+        <div>Área da conversa</div>
+      </AppShell>
+    );
+
+    expect(screen.getByRole("button", { name: "Perfil do chat" })).toBeTruthy();
+    expect(screen.getByText("Área da conversa")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Abrir perfil" })).toBeNull();
+  });
+
   it("abre o menu funcional do avatar e alterna o tema por ele", () => {
     renderWithTheme(
       <AppShell activeSection="home" user={user}>

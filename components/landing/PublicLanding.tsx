@@ -1,21 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import Link from "next/link";
+import InteractiveDemo from "./InteractiveDemo";
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
   CirclePlay,
   FileCheck2,
-  FileText,
   FolderCheck,
+  LayoutGrid,
   MessageSquareText,
   ShieldCheck,
   Sparkles,
-  Upload,
 } from "lucide-react";
-
-type DemoKey = "document" | "question" | "progress";
 
 type PublicLandingProps = {
   loggingInAs: string | null;
@@ -24,51 +21,16 @@ type PublicLandingProps = {
   showDevelopmentAccess: boolean;
 };
 
-const demos: Record<
-  DemoKey,
-  {
-    label: string;
-    description: string;
-    prompt: string;
-    answer: string;
-    action: string;
-    icon: typeof MessageSquareText;
-  }
-> = {
-  document: {
-    label: "Organizar documentos",
-    description: "Informe de rendimentos, recibos e comprovantes",
-    prompt: "Recebi um informe de rendimentos. O que faço com ele na declaração?",
-    answer:
-      "Primeiro, confirme o ano-calendário e a fonte pagadora. Depois do envio, o DeclarIA identifica os dados do documento e sinaliza o que precisa da sua revisão.",
-    action: "Simular envio do informe",
-    icon: FileText,
-  },
-  question: {
-    label: "Tirar dúvidas",
-    description: "Orientação contextual com fontes disponíveis",
-    prompt: "Uma despesa médica reembolsada pode ser declarada integralmente?",
-    answer:
-      "O tratamento depende do valor efetivamente pago e do reembolso recebido. Posso ajudar a organizar os valores e mostrar as fontes cadastradas para sua conferência.",
-    action: "Ver fontes do exemplo",
-    icon: MessageSquareText,
-  },
-  progress: {
-    label: "Acompanhar a declaração",
-    description: "Pendências e próximas ações em um só lugar",
-    prompt: "O que ainda falta revisar antes de finalizar minha declaração?",
-    answer:
-      "Há dois itens aguardando sua confirmação: um rendimento e uma despesa. Ao revisar os dados, seu painel atualiza o progresso e indica a próxima etapa.",
-    action: "Visualizar pendências",
-    icon: CheckCircle2,
-  },
-};
-
 const devProfiles = [
   ["usuario.free@declaria.local", "Usuario Free", "Free"],
   ["tecnico@declaria.local", "Time Tecnico", "Técnico"],
   ["admin@declaria.local", "Administrador", "Admin"],
 ] as const;
+
+const landingLinks = [
+  { href: "#como-funciona", label: "Como funciona", icon: CirclePlay, accent: "bg-emerald-400/10 text-emerald-300" },
+  { href: "#funcionalidades", label: "Funcionalidades", icon: LayoutGrid, accent: "bg-sky-400/10 text-sky-300" },
+];
 
 export default function PublicLanding({
   loggingInAs,
@@ -76,17 +38,6 @@ export default function PublicLanding({
   onLogin,
   showDevelopmentAccess,
 }: PublicLandingProps) {
-  const [activeDemo, setActiveDemo] = useState<DemoKey>("document");
-  const demoRef = useRef<HTMLDivElement>(null);
-  const demo = demos[activeDemo];
-
-  function showDemo() {
-    const demoElement = demoRef.current;
-    if (!demoElement) return;
-
-    demoElement.scrollIntoView({ behavior: "smooth", block: "center" });
-    window.setTimeout(() => demoElement.focus(), 450);
-  }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#04101d] text-slate-100">
@@ -97,7 +48,7 @@ export default function PublicLanding({
       </div>
 
       <header className="relative z-20 border-b border-white/[0.07] bg-[#04101d]/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-20 w-full max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto flex min-h-20 w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 sm:px-8 md:flex-nowrap lg:px-12">
           <a href="#inicio" className="flex items-center gap-3" aria-label="DeclarIA — início">
             <span className="grid size-10 place-items-center rounded-xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300">
               <FileCheck2 size={23} strokeWidth={1.8} />
@@ -107,9 +58,19 @@ export default function PublicLanding({
             </span>
           </a>
 
-          <nav className="hidden items-center gap-8 text-sm text-slate-300 md:flex" aria-label="Navegação principal">
-            <a className="transition-colors hover:text-white" href="#como-funciona">Como funciona</a>
-            <a className="transition-colors hover:text-white" href="#funcionalidades">Funcionalidades</a>
+          <nav className="order-last flex w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1 md:order-none md:w-auto md:flex-nowrap" aria-label="Navegação principal">
+            {landingLinks.map(({ href, label, icon: Icon, accent }) => (
+              <a
+                key={href}
+                href={href}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:px-3 sm:text-sm md:flex-none"
+              >
+                <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${accent}`}>
+                  <Icon size={16} aria-hidden="true" />
+                </span>
+                {label}
+              </a>
+            ))}
           </nav>
 
           <button
@@ -151,13 +112,12 @@ export default function PublicLanding({
               >
                 Começar gratuitamente <ArrowRight size={18} />
               </button>
-              <button
-                type="button"
-                onClick={showDemo}
+              <Link
+                href="/demonstracao"
                 className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.035] px-6 text-sm font-semibold text-white transition hover:border-emerald-300/40 hover:bg-white/[0.07]"
               >
                 <CirclePlay size={19} className="text-emerald-300" /> Veja como funciona
-              </button>
+              </Link>
             </div>
 
             <p className="mt-4 text-xs leading-5 text-slate-500">
@@ -186,80 +146,7 @@ export default function PublicLanding({
             ) : null}
           </div>
 
-          <div
-            ref={demoRef}
-            id="demonstracao"
-            tabIndex={-1}
-            aria-label="Demonstração interativa do DeclarIA"
-            className="scroll-mt-24 rounded-[2rem] border border-emerald-300/15 bg-[#071426]/85 p-3 shadow-[0_35px_100px_rgba(0,0,0,0.38)] outline-none ring-emerald-300/40 backdrop-blur-xl focus-visible:ring-2 sm:p-4"
-          >
-            <div className="rounded-[1.45rem] border border-white/[0.08] bg-gradient-to-br from-[#0b1d31] to-[#071222] p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-2 text-sm font-medium text-slate-200">
-                  <Bot size={20} className="text-emerald-300" /> Veja o DeclarIA em ação
-                </div>
-                <span className="rounded-full border border-white/10 px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-400">
-                  Simulação
-                </span>
-              </div>
-
-              <div className="mt-6 grid gap-5 xl:grid-cols-[1fr_17rem]">
-                <div className="min-w-0">
-                  <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-md bg-gradient-to-r from-emerald-400 to-teal-300 px-4 py-3.5 text-sm font-medium leading-6 text-slate-950 shadow-[0_12px_30px_rgba(16,185,129,0.15)]">
-                    {demo.prompt}
-                  </div>
-
-                  <div className="mt-4 max-w-[94%] rounded-2xl rounded-bl-md border border-white/[0.08] bg-white/[0.035] p-4 sm:p-5">
-                    <div className="flex items-center gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300">
-                        <Bot size={20} />
-                      </span>
-                      <span className="font-semibold text-white">DeclarIA</span>
-                    </div>
-                    <p className="mt-3 text-sm leading-6 text-slate-300">{demo.answer}</p>
-                    <button
-                      type="button"
-                      onClick={onLogin}
-                      className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-400 px-4 text-xs font-bold text-slate-950 transition hover:bg-emerald-300"
-                    >
-                      <Upload size={15} /> {demo.action}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-white/[0.09] bg-white/[0.035] p-3">
-                  <div className="px-2 pb-2 text-xs font-semibold text-slate-300">Experimente um fluxo</div>
-                  <div className="space-y-2" role="list" aria-label="Cenários da demonstração">
-                    {(Object.entries(demos) as [DemoKey, (typeof demos)[DemoKey]][]).map(([key, item]) => {
-                      const Icon = item.icon;
-                      const selected = activeDemo === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setActiveDemo(key)}
-                          aria-pressed={selected}
-                          className={`flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition ${
-                            selected
-                              ? "border-emerald-300/25 bg-emerald-400/10"
-                              : "border-transparent bg-white/[0.035] hover:bg-white/[0.07]"
-                          }`}
-                        >
-                          <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${selected ? "bg-emerald-400/15 text-emerald-300" : "bg-white/[0.06] text-slate-300"}`}>
-                            <Icon size={18} />
-                          </span>
-                          <span>
-                            <span className="block text-xs font-semibold text-white">{item.label}</span>
-                            <span className="mt-1 block text-[11px] leading-4 text-slate-400">{item.description}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <InteractiveDemo />
         </div>
       </section>
 

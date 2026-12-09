@@ -33,6 +33,7 @@ export type AppSection =
 
 type AppShellProps = {
   activeSection: AppSection;
+  accountSlot?: ReactNode;
   children: ReactNode;
   user?: AuthUser | null;
   taxYear?: string | number | null;
@@ -60,6 +61,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 export function AppShell({
   activeSection,
+  accountSlot,
   children,
   user,
   taxYear,
@@ -140,9 +142,9 @@ export function AppShell({
             <div className="lg:hidden"><Brand compact /></div>
             <div className="hidden lg:block" />
             <div className="flex items-center gap-2 sm:gap-3">
-              {effectiveUser ? (
+              {accountSlot ?? (effectiveUser ? (
                 <AppProfileMenu user={effectiveUser} isDark={isDark} taxYear={taxYear} />
-              ) : null}
+              ) : null)}
             </div>
           </header>
 
